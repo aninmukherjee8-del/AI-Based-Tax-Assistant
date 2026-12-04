@@ -176,7 +176,7 @@ export default function EnhancedDashboard() {
               { id: "profile", icon: User, label: "User Profile" },
               { id: "vault", icon: FileText, label: "Secure Vault" },
               { id: "recommendations", icon: Sparkles, label: "AI Recommendations" },
-              // { id: "ai-chat", icon: Bot, label: "AI Tax Chat" },
+              { id: "ai-chat", icon: Bot, label: "AI Tax Chat" },
             ].map((item) => (
               <button
                 key={item.id}
@@ -289,12 +289,23 @@ export default function EnhancedDashboard() {
               setActiveTab={setActiveTab}
             />
           )}
-{/* 
           {activeTab === "ai-chat" && (
-            <AiTaxChatTab 
+            <AiTaxChatTab
               auditRiskScore={auditRiskScore}
+              userTaxProfile={{
+                grossIncome,
+                deduction80C,
+                deduction80D,
+                deductionNps,
+                deductionHra,
+                taxOld,
+                taxNew,
+                taxpayerCategory,
+                employmentType,
+              }}
             />
-          )} */}
+          )}
+
         </main>
       </div>
     </div>
