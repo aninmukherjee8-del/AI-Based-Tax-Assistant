@@ -2,8 +2,8 @@ import fs from "fs/promises";
 import path from "path";
 import { parsePDF } from "../services/initialPdfParsing.js";
 
-const PDF_INPUT_PATH = "./tests/rule.pdf";
-const TXT_OUTPUT_PATH = "./tests/rule-extracted.txt";
+const PDF_INPUT_PATH = "./uploads/rule.pdf";
+const TXT_OUTPUT_PATH = "./uploads/rule-extracted.txt";
 const OUT_DIR = "./output";
 const MAX_TOKENS = 1000;
 const STRIP_AMENDMENT_NOTES = true;
