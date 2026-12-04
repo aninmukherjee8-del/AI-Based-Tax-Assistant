@@ -39,8 +39,10 @@ app.use(
 recommendationRoutes
 );
 
-import chatRoutes from "./routes/chatRoutes.js";
-app.use("/api/chat", chatRoutes);
+
+
+import taxChatRoutes from "./routes/taxChatRoutes.js";
+app.use("/api/tax-chat", taxChatRoutes);
 
 import taxProfileRoutes from "./routes/taxProfileRoutes.js";
 app.use("/api/tax-profile", taxProfileRoutes);
