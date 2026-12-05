@@ -2,7 +2,10 @@ import express from "express";
 
 import { protect } from "../middleware/authMiddleware.js";
 
-import { getRecommendations }
+import {
+    generateRecommendations,
+    getRecommendations
+}
 from "../controllers/recommendationController.js";
 
 const router=express.Router();
@@ -14,6 +17,16 @@ router.get(
 protect,
 
 getRecommendations
+
+);
+
+router.post(
+
+"/generate",
+
+protect,
+
+generateRecommendations
 
 );
 

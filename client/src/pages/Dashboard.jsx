@@ -40,7 +40,7 @@ export default function EnhancedDashboard() {
     }
 
     try {
-      const response = await api.get("/recommendations");
+      const response = await api.post("/recommendations/generate");
       if (response.data && response.data.success && response.data.recommendation) {
         setRecommendationData(response.data.recommendation);
       } else {
