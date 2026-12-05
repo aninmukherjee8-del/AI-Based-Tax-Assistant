@@ -114,7 +114,7 @@ export default function RecommendationsTab({
               className="mt-8 py-3.5 px-8 font-extrabold text-xs bg-linear-to-tr from-emerald-600 to-green-400 hover:from-emerald-500 hover:to-green-300 text-slate-950 rounded-xl transition-all duration-300 shadow-lg hover:shadow-emerald-500/20 hover:scale-105 cursor-pointer uppercase tracking-widest flex items-center justify-center gap-2"
             >
               <Sparkles className="w-4.5 h-4.5 text-slate-950" />
-              Give Recommendation
+              Generate Recommendations
             </button>
           </div>
         </div>

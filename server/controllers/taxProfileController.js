@@ -1,5 +1,4 @@
 import TaxProfile from "../models/taxProfile.js";
-import { generateRecommendations } from "../services/recommendationService.js";
 
 export const getTaxProfile = async (req, res) => {
   try {
@@ -49,9 +48,6 @@ export const updateTaxProfile = async (req, res) => {
     Object.assign(profile.expenses, req.body.expenses || {});
 
     profile.profileVersion++;
-
-    await profile.save();
-    await generateRecommendations(profile);
 
     await profile.save();
 

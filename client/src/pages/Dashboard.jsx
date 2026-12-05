@@ -40,7 +40,7 @@ export default function EnhancedDashboard() {
     }
 
     try {
-      const response = await api.get("/recommendations");
+      const response = await api.post("/recommendations/generate");
       if (response.data && response.data.success && response.data.recommendation) {
         setRecommendationData(response.data.recommendation);
       } else {
@@ -210,7 +210,7 @@ export default function EnhancedDashboard() {
         <main className="flex-1 flex flex-col p-6 overflow-y-auto custom-scrollbar gap-6">
           
           <header className="flex justify-between items-center bg-slate-900/20 p-4 rounded-2xl border border-slate-900/40 backdrop-blur-md">
-            <div>
+            {/* <div>
               <h1 className="text-2xl font-extrabold text-white tracking-tight m-0 animate-bubble-fade-in">
                 {activeTab === "command-center" && "AI Command Center"}
                 {activeTab === "profile" && "Taxpayer Profile"}
@@ -218,7 +218,7 @@ export default function EnhancedDashboard() {
                 {activeTab === "recommendations" && "AI Recommendations"}
                 {activeTab === "ai-chat" && "TaxBuddy AI Consult"}
               </h1>
-            </div>
+            </div> */}
 
             {/* <div className="flex items-center space-x-4">
               <div className="hidden md:flex items-center space-x-2 bg-slate-900/50 border border-slate-800/80 rounded-xl px-3 py-1.5 text-xs text-slate-400">
@@ -289,6 +289,7 @@ export default function EnhancedDashboard() {
               setActiveTab={setActiveTab}
             />
           )}
+
           {activeTab === "ai-chat" && (
             <AiTaxChatTab
               auditRiskScore={auditRiskScore}
@@ -304,8 +305,8 @@ export default function EnhancedDashboard() {
                 employmentType,
               }}
             />
-          )}
-
+          )} 
+          
         </main>
       </div>
     </div>
