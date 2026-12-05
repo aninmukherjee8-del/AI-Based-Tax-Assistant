@@ -159,12 +159,12 @@ export default function AiTaxChatTab({ auditRiskScore, userTaxProfile = null }) 
               <div
                 className={`p-4 rounded-2xl max-w-[82%] leading-relaxed text-left ${
                   msg.sender === "user"
-                    ? "bg-emerald-400 !text-slate-950 font-semibold rounded-tr-none shadow-md"
+                    ? "bg-emerald-400 text-slate-950! font-semibold rounded-tr-none shadow-md"
                     : "bg-slate-950/80 border border-slate-800/90 text-slate-200 rounded-tl-none shadow-sm"
                 }`}
               >
                 {msg.sender === "user" ? (
-                  <div className="whitespace-pre-wrap !text-slate-950">{msg.text}</div>
+                  <div className="whitespace-pre-wrap text-slate-950!">{msg.text}</div>
                 ) : (
                   <div className="space-y-2.5 text-[13px] text-slate-200 leading-6">
                     <ReactMarkdown
