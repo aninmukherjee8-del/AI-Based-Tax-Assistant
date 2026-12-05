@@ -291,8 +291,19 @@ export default function EnhancedDashboard() {
           )}
 
           {activeTab === "ai-chat" && (
-            <AiTaxChatTab 
+            <AiTaxChatTab
               auditRiskScore={auditRiskScore}
+              userTaxProfile={{
+                grossIncome,
+                deduction80C,
+                deduction80D,
+                deductionNps,
+                deductionHra,
+                taxOld,
+                taxNew,
+                taxpayerCategory,
+                employmentType,
+              }}
             />
           )} 
           
