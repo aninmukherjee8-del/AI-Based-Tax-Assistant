@@ -38,6 +38,10 @@ export default function UserProfileTab({
   const [phoneVerified, setPhoneVerified] = useState(false);
   const [panTouched, setPanTouched] = useState(false);
   const [showTaxForm, setShowTaxForm] = useState(false);
+  const [age, setAge] = useState("");
+  const [gender, setGender] = useState("");
+  const [hasChildUnder18, setHasChildUnder18] = useState("");
+  const [hasDaughterUnder10, setHasDaughterUnder10] = useState("");
 
   const isPanValid = PAN_REGEX.test(profilePan);
 
@@ -69,6 +73,18 @@ export default function UserProfileTab({
       setProfilePhone(user.profile?.phoneNumber || "");
       setProfilePan(user.profile?.panNumber || "");
       setAddress(user.profile?.address || "");
+      setAge(user.profile?.age?.toString() || "");
+      setGender(user.profile?.gender || "");
+      setHasChildUnder18(
+        user.profile?.familyDetails?.hasChildUnder18 == null
+          ? ""
+          : String(user.profile.familyDetails.hasChildUnder18)
+      );
+      setHasDaughterUnder10(
+        user.profile?.familyDetails?.hasDaughterUnder10 == null
+          ? ""
+          : String(user.profile.familyDetails.hasDaughterUnder10)
+      );
       
       const taxpayerReverseMap = {
         individual: "Individual",
@@ -149,6 +165,12 @@ export default function UserProfileTab({
         taxpayerClassification: taxpayerMap[taxpayerCategory],
         employmentType: employmentMap[employmentType],
         address,
+        age: age === "" ? null : Number(age),
+        gender,
+        familyDetails: {
+          hasChildUnder18: hasChildUnder18 === "" ? null : hasChildUnder18 === "true",
+          hasDaughterUnder10: hasDaughterUnder10 === "" ? null : hasDaughterUnder10 === "true",
+        },
       });
 
       setShowSaveToast(true);
@@ -357,6 +379,66 @@ export default function UserProfileTab({
               </select>
             </div>
 
+            <div className="space-y-1.5">
+              <label className="text-slate-300 block font-bold ml-1">Age</label>
+              <input
+                type="number"
+                min="0"
+                max="120"
+                step="1"
+                value={age}
+                onChange={(e) => setAge(e.target.value)}
+                placeholder="Age in years"
+                className="w-full bg-slate-950 border border-slate-850 focus:border-emerald-500 text-white rounded-xl px-4 py-3 md:py-2.5 focus:outline-none transition-all shadow-sm"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-slate-300 block font-bold ml-1">Gender</label>
+              <select
+                value={gender}
+                onChange={(e) => setGender(e.target.value)}
+                className="w-full bg-slate-950 border border-slate-850 focus:border-emerald-500 text-slate-100 rounded-xl px-4 py-3 md:py-2.5 focus:outline-none cursor-pointer shadow-sm"
+              >
+                <option value="">Prefer not to say</option>
+                <option value="female">Female</option>
+                <option value="male">Male</option>
+                <option value="other">Other</option>
+              </select>
+            </div>
+
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5 lg:gap-6">
+            <div className="space-y-1.5">
+              <label className="text-slate-300 block font-bold ml-1">
+                Do you have a child under 18?
+              </label>
+              <select
+                value={hasChildUnder18}
+                onChange={(e) => setHasChildUnder18(e.target.value)}
+                className="w-full bg-slate-950 border border-slate-850 focus:border-emerald-500 text-slate-100 rounded-xl px-4 py-3 md:py-2.5 focus:outline-none cursor-pointer shadow-sm"
+              >
+                <option value="">Select</option>
+                <option value="true">Yes</option>
+                <option value="false">No</option>
+              </select>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-slate-300 block font-bold ml-1">
+                Do you have a daughter under 10?
+              </label>
+              <select
+                value={hasDaughterUnder10}
+                onChange={(e) => setHasDaughterUnder10(e.target.value)}
+                className="w-full bg-slate-950 border border-slate-850 focus:border-emerald-500 text-slate-100 rounded-xl px-4 py-3 md:py-2.5 focus:outline-none cursor-pointer shadow-sm"
+              >
+                <option value="">Select</option>
+                <option value="true">Yes</option>
+                <option value="false">No</option>
+              </select>
+            </div>
           </div>
 
           {/* Full width address at the bottom */}

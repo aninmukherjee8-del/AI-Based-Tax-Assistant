@@ -10,7 +10,10 @@ export const updateProfile = async (req, res) => {
             panNumber,
             taxpayerClassification,
             employmentType,
-            address
+            address,
+            age,
+            gender,
+            familyDetails
         } = req.body;
         const user = await User.findById(userId);
         if (!user) {
@@ -30,6 +33,18 @@ export const updateProfile = async (req, res) => {
         user.profile.employmentType =
             employmentType;
         user.profile.address = address;
+        if (age !== undefined) {
+            user.profile.age = age === "" ? null : age;
+        }
+        if (gender !== undefined) {
+            user.profile.gender = gender;
+        }
+        if (familyDetails !== undefined) {
+            user.profile.familyDetails = {
+                ...user.profile.familyDetails,
+                ...familyDetails
+            };
+        }
         await user.save();
         res.status(200).json({
             success: true,
