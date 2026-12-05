@@ -41,25 +41,22 @@ const mapToObj = (m) => (m instanceof Map ? Object.fromEntries(m) : m ?? {});
 const tri = (v) => (typeof v === "boolean" ? v : undefined); // true / false / unknown
 
 function ageFromUser(user) {
-  const dob = user?.dob ?? user?.dateOfBirth;
+  const dob = user?.profile?.dob;
   if (dob) {
     const d = new Date(dob);
     if (!Number.isNaN(d.getTime())) {
       return Math.floor((Date.now() - d.getTime()) / (365.25 * 24 * 3600 * 1000));
     }
   }
-  return num(user?.age);
+  return num(user?.profile?.age);
 }
 
 /**
- * Build eligibility facts from, in priority order:
- *   1. tp.personal (optional block you may add to TaxProfile)
- *   2. the User document (dob / age / gender)
- *   3. proxies inferred from existing TaxProfile numbers
+ * Build eligibility facts from the User profile and TaxProfile data.
  * Anything we can't determine stays "unknown" and is reported to the LLM.
  */
 function deriveFlags(tp, user, grossIncome) {
-  const p = tp.personal ?? {};
+  const p = user?.profile ?? {};
   const inc = tp.income ?? {};
   const ded = tp.deductions ?? {};
   const exp = tp.expenses ?? {};
@@ -70,7 +67,7 @@ function deriveFlags(tp, user, grossIncome) {
   const ageKnown = Number.isFinite(resolvedAge);
   const age = ageKnown ? resolvedAge : 30; // assumed only for broad age-range checks
 
-  const gender = String(p.gender || user?.gender || "").toLowerCase();
+  const gender = String(p.gender || "").toLowerCase();
   const isFemale = /^(f|female|woman)/.test(gender);
   const genderKnown = isFemale || /^(m|male|man|o|other)/.test(gender);
 
@@ -95,8 +92,8 @@ function deriveFlags(tp, user, grossIncome) {
     isLowIncome: grossIncome > 0 && grossIncome <= 500000,
 
     // explicit answers (true / false / undefined = unknown)
-    girlChild: tri(p.hasDaughterUnder10),
-    childUnder18: tri(p.hasChildUnder18),
+    girlChild: tri(p.familyDetails?.hasDaughterUnder10),
+    childUnder18: tri(p.familyDetails?.hasChildUnder18),
     isFarmer: tri(p.isFarmer) === true,
     isDisabled: tri(p.isDisabled) === true,
 
@@ -687,11 +684,31 @@ const mergeUnique = (...lists) => {
   return out;
 };
 
+function computeEstimatedSaving(tp, llmSchemeSaving, confirmedSchemes) {
+  const s = tp.taxSummary ?? {};
+  const oldTax = num(s.oldRegimeTax);
+  const newTax = num(s.newRegimeTax);
+  const regimeSaving =
+    Number.isFinite(oldTax) && Number.isFinite(newTax)
+      ? Math.abs(oldTax - newTax)
+      : 0;
+
+  const hasConfirmedScheme = confirmedSchemes.some((scheme) => scheme.eligibility === "Eligible");
+  const schemeSaving = num(llmSchemeSaving);
+  const additionalSaving =
+    hasConfirmedScheme && Number.isFinite(schemeSaving) && schemeSaving > 0
+      ? schemeSaving
+      : 0;
+
+  return Math.round(regimeSaving + additionalSaving);
+}
+
 async function loadUser(userId) {
-  // Optional: pulls dob/age/gender if your User model has them. Adjust path/fields as needed.
   try {
     const { default: User } = await import("../models/User.js");
-    return await User.findById(userId).select("dob dateOfBirth age gender").lean();
+    return await User.findById(userId)
+      .select("profile.age profile.dob profile.gender profile.familyDetails profile.employmentType")
+      .lean();
   } catch {
     return null;
   }
@@ -704,9 +721,8 @@ export const generateRecommendations = async (profile, userDoc = null) => {
     // Work with a plain object (Mongoose docs + Maps don't JSON.stringify well)
     const tp = typeof profile.toObject === "function" ? profile.toObject() : profile;
 
-    // Your schema has no income.total / deductions.total, so sum the components
-    const grossIncome = Number(tp.grossIncome ?? sumNumbers(tp.income));
-    const totalDeductions = Number(tp.totalDeductions ?? sumNumbers(tp.deductions));
+    const grossIncome = sumNumbers(tp.income);
+    const totalDeductions = sumNumbers(tp.deductions);
 
     const user = userDoc ?? (await loadUser(tp.user));
     const flags = deriveFlags(tp, user, grossIncome);
@@ -751,6 +767,11 @@ ${JSON.stringify(profileData, null, 2)}
 DERIVED FACTS (use for eligibility checks):
 ${JSON.stringify(
   {
+    age: flags.ageKnown ? flags.age : null,
+    genderKnown: flags.genderKnown,
+    isFemale: flags.isFemale,
+    hasDaughterUnder10: flags.girlChild ?? null,
+    hasChildUnder18: flags.childUnder18 ?? null,
     employment: flags.employment,
     isSalaried: flags.isSalaried,
     isSelfEmployed: flags.isSelfEmployed,
@@ -785,7 +806,7 @@ ${schemeContext}
 STRICT RULES:
 1. **Exact Numbers Only:** Use the exact \`grossIncome\` (₹${inr(grossIncome)}) and \`totalDeductions\` (₹${inr(totalDeductions)}) from the profile above. Never invent a different salary figure.
 2. **NO 1961 Act Citations:** NEVER mention repealed Income-tax Act, 1961 section numbers like \`Section 80C\`, \`Section 80D\`, \`Section 80E\`, \`Section 80G\`, \`Section 80CCD(1B)\`, or \`Section 80CCD(2)\`. The profile keys such as \`section80C\` are legacy field names only; refer to them by purpose (e.g. "your tax-saving investments") and cite ONLY Income-tax Act, 2025 sections (e.g., Section 123, Section 124) or PFRDA/Scheme rules present in the grounded context above.
-3. **Regime Consistency:** Set \`recommendedRegime\` to \`taxSummary.recommendedRegime\` and \`estimatedSaving\` to \`taxSummary.taxSaved\` from the profile. If the regime is \`"New"\`, do NOT tell the user to claim Old-Regime-only deductions (like individual ₹50k NPS or PPF tax deductions). Under the New Regime, highlight employer NPS contributions (Section 124) and tax-free EEE wealth compounding for PPF.
+3. **Regime and savings:** Keep \`recommendedRegime\` consistent with \`taxSummary.recommendedRegime\` when it is available. Set \`estimatedSaving\` to the additional annual INR tax savings from government schemes in this response whose \`eligibility\` is exactly \`"Eligible"\`, supported by the grounded scheme context and taxpayer profile. Do NOT include the old-vs-new regime tax difference; the server adds that separately. Do not count investment principal, projected investment returns, unconfirmed schemes, or benefits already reflected in the regime tax difference. Set this field to 0 only when no confirmed scheme has a supportable additional tax-saving amount. If the regime is \`"New"\`, do NOT tell the user to claim Old-Regime-only deductions (like individual ₹50k NPS or PPF tax deductions). Under the New Regime, highlight employer NPS contributions (Section 124) and tax-free EEE wealth compounding for PPF.
 4. **Plain English:** Write crisp, practical, user-friendly text without copying dry gazette wording.
 5. **Government Schemes (IMPORTANT):**
    - Recommend as many genuinely suitable schemes as the context supports (target 6-10; fewer only if the context truly has fewer; never pad).
@@ -842,6 +863,10 @@ Return ONLY valid JSON using this exact schema:
     // Computed checklist always wins; the model's extras are merged in, duplicates removed
     recommendation.missingDocuments = mergeUnique(missingDocuments, recommendation.missingDocuments);
 
+    // Keep the regime aligned with profile calculations.
+    recommendation.recommendedRegime =
+      tp.taxSummary?.recommendedRegime ?? recommendation.recommendedRegime ?? "New";
+
     // Drop any scheme whose cited chunks weren't actually retrieved (anti-hallucination)
     const validIds = new Set(schemeChunks.map((c) => c.chunkId));
     if (Array.isArray(recommendation.governmentSchemes)) {
@@ -851,6 +876,12 @@ Return ONLY valid JSON using this exact schema:
       );
       console.log(`Schemes kept after grounding check: ${recommendation.governmentSchemes.length}/${before}`);
     }
+
+    recommendation.estimatedSaving = computeEstimatedSaving(
+      tp,
+      recommendation.estimatedSaving,
+      Array.isArray(recommendation.governmentSchemes) ? recommendation.governmentSchemes : []
+    );
 
     await Recommendation.findOneAndUpdate(
       { user: tp.user },

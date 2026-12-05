@@ -4,8 +4,8 @@ import { generateRecommendations } from "../services/recommendationService.js";
 
 export const getRecommendations = async (req, res) => {
   try {
-    const forceRefresh = req.query.refresh === "true";
-    let recommendation = forceRefresh ? null : await Recommendation.findOne({ user: req.user.id });
+    //const forceRefresh = req.query.refresh === "true";
+    let recommendation = await Recommendation.findOne({ user: req.user.id });
 
     if (!recommendation) {
       const profile = await TaxProfile.findOne({

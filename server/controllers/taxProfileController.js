@@ -46,6 +46,7 @@ export const updateTaxProfile = async (req, res) => {
     Object.assign(profile.taxes, req.body.taxes || {});
     Object.assign(profile.investments, req.body.investments || {});
     Object.assign(profile.expenses, req.body.expenses || {});
+    Object.assign(profile.taxSummary, req.body.taxSummary || {});
 
     profile.profileVersion++;
 
