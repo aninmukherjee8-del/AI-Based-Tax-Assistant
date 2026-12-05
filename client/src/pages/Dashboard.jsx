@@ -40,6 +40,7 @@ export default function EnhancedDashboard() {
     }
 
     try {
+      await api.put("/tax-profile", { taxSummary });
       const response = await api.post("/recommendations/generate");
       if (response.data && response.data.success && response.data.recommendation) {
         setRecommendationData(response.data.recommendation);
@@ -133,6 +134,42 @@ export default function EnhancedDashboard() {
   const taxOld = calculateOldRegimeTax(grossIncome, deduction80C, deduction80D, deductionNps, deductionHra);
   const taxNew = calculateNewRegimeTax(grossIncome);
   const taxDiff = Math.abs(taxOld - taxNew);
+  const recommendedRegime = taxOld < taxNew ? "Old" : "New";
+  const oldTaxableIncome = Math.max(
+    0,
+    grossIncome -
+      Math.min(150000, deduction80C) -
+      Math.min(50000, deduction80D) -
+      Math.min(50000, deductionNps) -
+      Math.min(200000, deductionHra) -
+      50000
+  );
+  const newTaxableIncome = Math.max(0, grossIncome - 75000);
+  const taxSummary = {
+    taxableIncome: recommendedRegime === "Old" ? oldTaxableIncome : newTaxableIncome,
+    oldRegimeTax: taxOld,
+    newRegimeTax: taxNew,
+    recommendedRegime,
+    taxSaved: taxDiff,
+  };
+
+  useEffect(() => {
+    const timeoutId = setTimeout(() => {
+      api.put("/tax-profile", {
+        taxSummary: {
+          taxableIncome: recommendedRegime === "Old" ? oldTaxableIncome : newTaxableIncome,
+          oldRegimeTax: taxOld,
+          newRegimeTax: taxNew,
+          recommendedRegime,
+          taxSaved: taxDiff,
+        },
+      }).catch((error) => {
+        console.error("Failed to persist tax calculations:", error);
+      });
+    }, 300);
+
+    return () => clearTimeout(timeoutId);
+  }, [oldTaxableIncome, newTaxableIncome, recommendedRegime, taxDiff, taxNew, taxOld]);
 
   // Audit Risk Score for Chat Tab reference
   const calculateAuditRisk = (gross, deductions) => {
