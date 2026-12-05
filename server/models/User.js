@@ -20,8 +20,18 @@ const userSchema =new mongoose.Schema({
         default:"local"
     },
     profile: {
+        age: {
+            type: Number,
+            min: 0,
+            max: 120,
+            validate: Number.isInteger
+        },
         dob: Date,
         gender: String,
+        familyDetails: {
+            hasChildUnder18: Boolean,
+            hasDaughterUnder10: Boolean
+        },
         phoneNumber: String,
         address: String,
         panNumber: String,
