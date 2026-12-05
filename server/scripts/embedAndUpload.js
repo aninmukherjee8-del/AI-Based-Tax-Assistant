@@ -5,7 +5,7 @@ import { GoogleGenAI } from "@google/genai";
 import TaxChunk from "../models/taxChunk.js";
 
 const OUTPUT_DIR = "./output";
-const EMBED_MODEL = "gemini-embedding-2";
+const EMBED_MODEL = "gemini-embedding-001";
 
 // Conservative settings: max ~45-50 items/min (well below 100 RPM & 30K TPM)
 const MAX_ITEMS_PER_BATCH = 5;
